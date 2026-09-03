@@ -4,6 +4,7 @@ DIR=`dirname "$0"`
 DIR=`readlink -f "$DIR"`
 CKSUM="$DIR/cptacdcc/cksum.sh"
 
+# set -x
 rm -rf forportal
 mkdir -p forportal
 cp *.txt *.html *.tsv *.cksum forportal
@@ -15,7 +16,7 @@ if [ -d forportal ]; then
     rm -f *pars* *mayu* *mzIdentML* *raw* *.peptide.*
     sed -i '/-raw/d' *.cksum
     sed -i '/\.peptide\./d' *.cksum
-    $CKSUM -q -q -V -f *.cksum . 
+    $CKSUM -q -V -f `ls *.cksum` .
     ls -l 
   fi
 fi
