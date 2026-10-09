@@ -19,6 +19,7 @@ parser.add_option("--s3",dest="userclone",action="store_true",default=False,help
 parser.add_option("--plexorder",type="string",dest="ansamporder",default=None,help="Regular expression to extract the ordinal from submitter provided plexes. Default: None.")
 parser.add_option("--plexordergroup",type="int",dest="ansampordergrp",default=None,help="Regular expression group for the extractions of the the ordinal from submitter provided plexes. Default: None.")
 parser.add_option("--rawfiles",type="string",dest="rawfiles",default=None,help="Regular expression for raw filenames, without the extention. For example, ^0[123].*0[12A]$ will match fractions 1, 2, and A, from analytical samples 1, 2, and 3 (for some studies).")
+parser.add_option("--withdrawn",type="string",dest="withdrawn",default=None,help="Submitter sample name to exclude from ratio reporting. Exact match against aliquot submitter ID of the ratio numerator.")
 
 opts, args = parser.parse_args()
 
@@ -231,6 +232,8 @@ for rf in study.rawfiles():
     if study.has_ratios() and study.ratios(ansamp):
         ratios = []
         for n,d in study.ratios(ansamp):
+            if opts.withdrawn and opts.withdrawn == rf[n][0]['aliquot_submitter_id']:
+                continue
             ratios.append("%s/%s"%(labelmap[n],labelmap[d]))
         samplerow.append(",".join(ratios))
     samplerow.append(rf['fraction_number'].strip())
