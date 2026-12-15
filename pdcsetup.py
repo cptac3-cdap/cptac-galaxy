@@ -20,6 +20,8 @@ parser.add_option("--plexorder",type="string",dest="ansamporder",default=None,he
 parser.add_option("--plexordergroup",type="int",dest="ansampordergrp",default=None,help="Regular expression group for the extractions of the the ordinal from submitter provided plexes. Default: None.")
 parser.add_option("--rawfiles",type="string",dest="rawfiles",default=None,help="Regular expression for raw filenames, without the extention. For example, ^0[123].*0[12A]$ will match fractions 1, 2, and A, from analytical samples 1, 2, and 3 (for some studies).")
 parser.add_option("--withdrawn",type="string",dest="withdrawn",default=None,help="Submitter sample name to exclude from ratio reporting. Exact match against aliquot submitter ID of the ratio numerator.")
+parser.add_option("--ratios",type="string",dest="ratios",default=None,help="Explicit ratios (comma separated) for the experimental design file. Default: None (infer).")
+parser.add_option("--force",action="store_true",dest="force",default=False,help="Remove job id directory if it exists. Default: False.")
 
 opts, args = parser.parse_args()
 
@@ -42,13 +44,15 @@ if not opts.jobid:
 else:
     job_id = opts.jobid
 
-assert re.search(r'^[a-zA-Z0-9_-]+$',job_id), "Bad --jobid: "+job_id
+assert re.search(r'^[a-zA-Z0-9_.-]+$',job_id), "Bad --jobid: "+job_id
 
 workdir = job_id
 
 if os.path.exists(workdir):
-    shutil.rmtree(workdir)
-
+    if opts.force:
+        shutil.rmtree(workdir)
+    else:
+        parser.error("Job id %s already exists."%(workdir,))
 
 from PDC import PDC, PDCSTAGE, PDCDEV
 
@@ -230,11 +234,14 @@ for rf in study.rawfiles():
     if study.has_label_reagents() and study.label_reagent(ansamp):
         samplerow.append(study.label_reagent(ansamp))
     if study.has_ratios() and study.ratios(ansamp):
-        ratios = []
-        for n,d in study.ratios(ansamp):
-            if opts.withdrawn and opts.withdrawn == rf[n][0]['aliquot_submitter_id']:
-                continue
-            ratios.append("%s/%s"%(labelmap[n],labelmap[d]))
+        if opts.ratios is not None:
+            ratios = [ r.strip() for r in opts.ratios.split(",") ]    
+        else:
+            ratios = []
+            for n,d in study.ratios(ansamp):
+                if opts.withdrawn and opts.withdrawn == rf[n][0]['aliquot_submitter_id']:
+                    continue
+                ratios.append("%s/%s"%(labelmap[n],labelmap[d]))
         samplerow.append(",".join(ratios))
     samplerow.append(rf['fraction_number'].strip())
     print("\t".join(samplerow),file=wh1)
